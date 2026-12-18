@@ -583,10 +583,15 @@ function normalizeTMDBItem(
         : 'series'
       : forcedCategory || (isMovie ? 'movies' : 'series');
   if (!forcedCategory && !isMovie) {
+    // Variety, talk, news and kids shows are not dramas. A Korean variety
+    // show must stay in Series, not appear under Asian Drama.
+    const isVariety = genreIds.some((id: number) => [10762, 10763, 10764, 10767].includes(id));
     if (genreIds.includes(16) && item.original_language === 'ja') {
       category = 'anime';
     } else if (
       !genreIds.includes(16) &&
+      !isVariety &&
+      genreIds.includes(18) &&
       (originCountry.some((c) => ['KR', 'CN', 'TW', 'TH'].includes(c)) ||
         ['ko', 'th', 'zh'].includes(item.original_language))
     ) {
@@ -747,17 +752,43 @@ async function fetchTMDBSeries(page = 1) {
 }
 
 async function fetchTMDBKDrama(page = 1) {
-  const key = `tmdb-kdrama-${page}`;
+  const key = `tmdb-kdrama-v2-${page}`;
   const hit = getCached<any[]>(key);
   if (hit) return hit;
 
   // Asian drama: Korean, Chinese, Taiwanese, Japanese and Thai productions.
-  // BL / GL series come from the same countries, so they are included too.
-  const url = `${TMDB_BASE}/discover/tv?api_key=${TMDB_API_KEY}&with_origin_country=KR|CN|TW|JP|TH&without_genres=16&sort_by=popularity.desc&page=${page}`;
-  const data = await fetchJson(url);
-  const items = (data?.results || [])
-    .filter((r: any) => isReleasedTMDBItem(r))
-    .map((r: any) => normalizeTMDBItem(r, 'kdrama'));
+  // Variety, talk, news and animation are removed. Each country is asked on
+  // its own and the lists are mixed, so no long-running local show can push
+  // real dramas off the page.
+  const countries: { code: string; sort: string }[] = [
+    { code: 'KR', sort: 'popularity.desc' },
+    { code: 'CN', sort: 'popularity.desc' },
+    { code: 'JP', sort: 'vote_count.desc' },
+    { code: 'TH', sort: 'popularity.desc' },
+    { code: 'TW', sort: 'popularity.desc' },
+  ];
+  const lists = await Promise.all(
+    countries.map(async ({ code, sort }) => {
+      const url = `${TMDB_BASE}/discover/tv?api_key=${TMDB_API_KEY}&with_origin_country=${code}&with_genres=18&without_genres=16%2C10762%2C10763%2C10764%2C10767&vote_count.gte=20&sort_by=${sort}&page=${page}`;
+      const data = await fetchJson(url);
+      return (data?.results || [])
+        .filter((r: any) => isReleasedTMDBItem(r) && (r.genre_ids || []).includes(18))
+        .map((r: any) => normalizeTMDBItem(r, 'kdrama'));
+    })
+  );
+
+  const items: any[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < 20 && items.length < 20; i++) {
+    for (const list of lists) {
+      const item = list[i];
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        items.push(item);
+        if (items.length >= 20) break;
+      }
+    }
+  }
 
   if (items.length > 0) setCached(key, items);
   return items;
@@ -903,6 +934,8 @@ async function resolveTMDBForTitle(
 
   // Never guess: the title must match, the year must be close, and animation
   // titles must really be animation. A wrong id plays the wrong show.
+  const qRaw = cleanTitle.trim().toLowerCase();
+  const qAscii = !/[^\x00-\x7F]/.test(qRaw);
   const scored = candidates
     .map((item: any) => {
       const itemTitle = item.title || item.name || '';
@@ -911,11 +944,22 @@ async function resolveTMDBForTitle(
       const year = Number((item.release_date || item.first_air_date || '').slice(0, 4)) || 0;
       if (wantedYear && year && Math.abs(year - wantedYear) > 1) return null;
       if (opts.requireAnimation && !(item.genre_ids || []).includes(16)) return null;
-      const score =
-        (titleKey(itemTitle) === titleKey(cleanTitle) ? 4 : 0) +
-        (original && titleKey(original) === titleKey(cleanTitle) ? 2 : 0) +
-        (wantedYear && year === wantedYear ? 3 : wantedYear ? 0 : 1) +
-        (item.vote_count || 0) / 100000;
+
+      // A title that only matches after non-Latin letters are stripped ("ONE
+      // PIECE 麦わら劇場") must not beat the real title. Exact raw names score
+      // highest, then loose punctuation matches, then vote count.
+      const rawTitle = itemTitle.trim().toLowerCase();
+      const rawOriginal = original.trim().toLowerCase();
+      const hasExtraScript = (value: string) => qAscii && /[^\x00-\x7F]/.test(value);
+      let score = 0;
+      if (rawTitle === qRaw) score += 6;
+      else if (titleKey(itemTitle) === titleKey(cleanTitle)) score += hasExtraScript(itemTitle) ? 1 : 3;
+      if (rawOriginal && rawOriginal !== rawTitle) {
+        if (rawOriginal === qRaw) score += 3;
+        else if (titleKey(original) === titleKey(cleanTitle)) score += hasExtraScript(original) ? 0 : 1;
+      }
+      score += wantedYear && year === wantedYear ? 3 : wantedYear ? 0 : 1;
+      score += Math.min(2, (item.vote_count || 0) / 5000);
       return { item, score };
     })
     .filter(Boolean) as Array<{ item: any; score: number }>;
@@ -1490,8 +1534,8 @@ async function startServer() {
           cast,
           seasons: [
             {
-              seasonNumber: 1,
-              name: 'Season 1',
+              seasonNumber: tmdbMapping?.season && tmdbMapping.season > 0 ? tmdbMapping.season : 1,
+              name: `Season ${tmdbMapping?.season && tmdbMapping.season > 0 ? tmdbMapping.season : 1}`,
               episodeCount: base.totalEpisodes || 12,
               airDate: String(base.year),
             },
@@ -2039,7 +2083,7 @@ async function startServer() {
   let httpServer: ReturnType<typeof app.listen> | null = null;
   const hasGitRepo = fs.existsSync(path.join(__dirname, '.git'));
   const GITHUB_COMMIT_URL =
-    'https://api.github.com/repos/prashanth-karanam/eclipse-stream/commits/main';
+    'https://api.github.com/repos/LoKL360/eclipse-stream/commits/main';
 
   interface OtaUpdateState {
     supported: boolean;

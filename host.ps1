@@ -6,7 +6,7 @@ try {
 
 & {
   $ProgressPreference = "SilentlyContinue"
-  $RepoUrl = "https://github.com/prashanth-karanam/eclipse-stream.git"
+  $RepoUrl = "https://github.com/LoKL360/eclipse-stream.git"
   $InstallDir = Join-Path $env:USERPROFILE ".eclipse-stream"
   $ToolsDir = Join-Path $env:USERPROFILE ".eclipse-stream-tools"
   $DataDir = if ($env:ECLIPSE_DATA_DIR) { $env:ECLIPSE_DATA_DIR } else { Join-Path $env:USERPROFILE ".eclipse-stream-data" }
@@ -309,7 +309,7 @@ try {
   if (Test-Path $oldBat) {
     Remove-Item -Force $oldBat -ErrorAction SilentlyContinue
   }
-  $desktopCmd = "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; `$env:ECLIPSE_FAST_LAUNCH='1'; `$p = Join-Path `$env:USERPROFILE '.eclipse-stream\host.ps1'; try { if (Test-Path `$p) { & `$p } else { irm https://raw.githubusercontent.com/prashanth-karanam/eclipse-stream/main/host.ps1 | iex } } catch { Write-Host `$_.Exception.Message -ForegroundColor Red; Read-Host 'Press Enter to exit' }"
+  $desktopCmd = "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; `$env:ECLIPSE_FAST_LAUNCH='1'; `$p = Join-Path `$env:USERPROFILE '.eclipse-stream\host.ps1'; try { if (Test-Path `$p) { & `$p } else { irm https://raw.githubusercontent.com/LoKL360/eclipse-stream/main/host.ps1 | iex } } catch { Write-Host `$_.Exception.Message -ForegroundColor Red; Read-Host 'Press Enter to exit' }"
   Set-AppShortcut `
     -ShortcutPath (Join-Path $desktopDir "Eclipse Stream.lnk") `
     -Arguments "-NoLogo -WindowStyle Minimized -ExecutionPolicy Bypass -Command `"$desktopCmd`"" `

@@ -10,11 +10,11 @@ Just paste one line and press Enter — no manual setup required. If Git or Node
 
 - **Windows (PowerShell):**
   ```powershell
-  irm https://raw.githubusercontent.com/prashanth-karanam/eclipse-stream/main/host.ps1 | iex
+  irm https://raw.githubusercontent.com/LoKL360/eclipse-stream/main/host.ps1 | iex
   ```
 - **macOS / Linux:**
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/prashanth-karanam/eclipse-stream/main/host.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/LoKL360/eclipse-stream/main/host.sh | bash
   ```
 
 This installs/updates `~/.eclipse-stream`, builds the app, starts a persistent background sync server (accessible locally and on your Wi-Fi network), creates the **Eclipse Stream** Desktop app shortcut with logo, keeps local sync running across reboots, and opens Eclipse Stream in standalone app mode.

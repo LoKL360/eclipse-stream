@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/prashanth-karanam/eclipse-stream.git"
+REPO_URL="https://github.com/LoKL360/eclipse-stream.git"
 INSTALL_DIR="${HOME}/.eclipse-stream"
 TOOLS_DIR="${HOME}/.eclipse-stream-tools"
 DATA_DIR="${ECLIPSE_DATA_DIR:-${HOME}/.eclipse-stream-data}"

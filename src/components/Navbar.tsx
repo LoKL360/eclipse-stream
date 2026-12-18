@@ -47,11 +47,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800/90 transition-colors">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 md:py-0 md:h-16 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 md:gap-x-8">
         {/* Zone 1: Brand Wordmark + App Icon */}
         <button
           onClick={() => onSelectCategory('all')}
-          className="inline-flex items-center gap-2.5 font-heading text-xl font-bold tracking-tight text-zinc-950 dark:text-white whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+          className="inline-flex items-center gap-2 sm:gap-2.5 font-heading text-lg sm:text-xl font-bold tracking-tight text-zinc-950 dark:text-white whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
         >
           <img
             src="/icon-192.png"
@@ -64,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Zone 2: Clean Single-Line Text Navigation */}
         <nav
           aria-label="Primary categories"
-          className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar h-full min-w-0 flex-1 justify-start sm:justify-center"
+          className="order-3 w-full md:order-none md:w-auto md:flex-1 flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar h-10 md:h-full min-w-0 justify-start md:justify-center"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeCategory === item.id;
@@ -103,11 +103,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Zone 3: Compact Functional Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="order-2 md:order-none flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             onClick={onOpenSearch}
             aria-label="Search titles"
-            className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-950 dark:hover:text-white text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 h-9 px-2.5 sm:px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-950 dark:hover:text-white text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Search</span>
@@ -159,10 +159,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onOpenLibrary}
-            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            aria-label={`Library (${watchlistCount} saved)`}
+            className="inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3.5 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <Bookmark className="w-3.5 h-3.5" />
-            <span>Library</span>
+            <span className="hidden sm:inline">Library</span>
             {watchlistCount > 0 && (
               <span className="font-mono opacity-75">{watchlistCount}</span>
             )}
